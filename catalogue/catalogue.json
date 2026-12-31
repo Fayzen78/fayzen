@@ -1,0 +1,15 @@
+[
+  {
+    "id": "platine",
+    "nom": "Platine",
+    "texte": "Ta musique, tes playlists et SoundCloud, avec un son réglé pour le casque.",
+    "fond": "#ff7f6a",
+    "encre": "#21101f",
+    "icone": "platine.png",
+    "affiche": "platine-affiche.png",
+    "depot": "platine",
+    "dossier": "platine",
+    "exe": "Platine.exe",
+    "donnees": "Platine"
+  }
+]

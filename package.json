@@ -1,0 +1,22 @@
+{
+  "name": "fayzen",
+  "productName": "Fayzen",
+  "version": "1.0.0",
+  "description": "Le menu qui regroupe les applis de Fayzen",
+  "author": "Fayzen",
+  "main": "main.js",
+  "cle": "MCowBQYDK2VwAyEAOcPVpJG9y7ZEx5V5IS6e1Oo6Lyt3eU2M2PgERE1qpgE=",
+  "depot": "Fayzen78/fayzen",
+  "scripts": { "start": "electron .", "test": "node --test test/*.test.js", "dist": "node tools/installeur.js" },
+  "build": {
+    "publish": { "provider": "github", "owner": "Fayzen78", "repo": "fayzen", "releaseType": "release" },
+    "appId": "fr.fayzen.menu",
+    "productName": "Fayzen",
+    "files": ["main.js", "preload.js", "lib/**", "renderer/**", "catalogue/**", "package.json"],
+    "electronLanguages": ["fr", "en-US"],
+    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Fayzen-Installation-${version}.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "shortcutName": "Fayzen", "language": "1036", "installerLanguages": ["fr_FR"], "runAfterFinish": true }
+  },
+  "dependencies": { "electron-updater": "^6.8.11" },
+  "devDependencies": { "electron": "^45.8.3", "electron-builder": "^26.18.0" }
+}

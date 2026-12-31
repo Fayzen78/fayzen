@@ -1,0 +1,46 @@
+name: Windows
+# À chaque envoi : teste l'appli sur Windows. Publie seulement si une personne lance le robot elle-même (Actions > Windows > Run workflow).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: windows
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      SHOTS: ${{ github.workspace }}\captures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm install --no-save playwright@1.56.1
+      - run: npm test
+      - name: Construire deux versions d'essai
+        run: |
+          mkdir captures
+          node tools/essais.js
+          npx electron-builder --win nsis --x64 --publish never --config essai1.json
+          npx electron-builder --win nsis --x64 --publish never --config essai2.json
+      - name: Installer le menu, puis Platine depuis le menu
+        run: node test/windows.cjs essai1 essai2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: captures }
+      - name: Publier si la version est nouvelle
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=v$(node -p "require('./package.json').version")
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V est déjà publiée"; exit 0; fi
+          npx electron-builder --win nsis --x64 --publish never
+          # En un bloc : la version n'apparaît qu'une fois tous ses fichiers envoyés.
+          gh release create "$V" dist/Fayzen-Installation-*.exe dist/Fayzen-Installation-*.exe.blockmap dist/latest.yml --target "$GITHUB_SHA" --title "Fayzen ${V#v}" --notes "Mets à jour depuis Fayzen, ou télécharge le fichier .exe."
+          gh release view "$V" --json assets --jq '.assets[].name'

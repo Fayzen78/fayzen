@@ -1,0 +1,8 @@
+node_modules/
+dist/
+essai1/
+essai2/
+captures/
+essai*.json
+*secret*.txt
+*owner*.txt
