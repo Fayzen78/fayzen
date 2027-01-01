@@ -18,7 +18,7 @@ const opened = path.join(tmp, 'ouverte');
     if (q.url === `/Fayzen78/platine/releases/download/v${version}/P-${version}.exe`) return s.end(exe(version) + (broken ? 'x' : ''));
     no();
   }).listen(0, '127.0.0.1'); await new Promise((r) => server.on('listening', r));
-  const env = (data) => ({ ...process.env, PLATINE_CLE: pair.cle, FAYZEN_DATA: path.join(tmp, data), FAYZEN_GITHUB: `http://127.0.0.1:${server.address().port}`, FAYZEN_PROGRAMMES: programs, FAYZEN_APPDATA: appdata });
+  const env = (data) => ({ ...process.env, FAYZEN_RESTE: data === 'd' ? '' : '1', PLATINE_CLE: pair.cle, FAYZEN_DATA: path.join(tmp, data), FAYZEN_GITHUB: `http://127.0.0.1:${server.address().port}`, FAYZEN_PROGRAMMES: programs, FAYZEN_APPDATA: appdata });
   const start = async (data) => { const app = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', path.join(__dirname, '..')], env: env(data) }), p = await app.firstWindow(), errors = []; p.setDefaultTimeout(10000); p.on('pageerror', (e) => errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); return { app, p, errors }; };
   const shot = (p, n) => p.screenshot({ path: path.join(shots, n + '.png') });
   const size = async (app, p, w, h) => { await app.evaluate(({ BrowserWindow }, [x, y]) => BrowserWindow.getAllWindows()[0].setSize(x, y), [w, h]); await p.waitForFunction((x) => Math.abs(innerWidth - x) < 20, w); await p.waitForTimeout(450); assert.ok(await p.evaluate(() => { const m = document.getElementById('main').getBoundingClientRect(), n = document.getElementById('apps').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && m.top >= 40 && m.right <= innerWidth + 1 && (!n.height || m.bottom <= n.top + 1) && n.bottom <= innerHeight + 1; })); };
@@ -54,5 +54,8 @@ const opened = path.join(tmp, 'ouverte');
   await p.fill('#friend-code', 'abcdefghjklm'); await p.click('#dialog .big'); await p.waitForSelector('#new-key code'); assert.ok(checkKey(pair.cle, 'ABCD-EFGH-JKLM', await p.locator('#new-key code').innerText())); await shot(p, 'f-creer'); await p.click('text=Fermer');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('update', { status: 'available', version: '9.0.0' })); await p.waitForSelector('#update-dialog[open] .big'); await p.waitForTimeout(200); await shot(p, 'f-menu-maj');
   assert.deepEqual(errors, []); await app.close(); console.log('ok : clé de Platine reconnue, owner, création de clés');
+  // Ouvrir une appli ferme le menu, tout seul.
+  fs.mkdirSync(path.join(appdata, 'Platine'), { recursive: true }); fs.writeFileSync(path.join(appdata, 'Platine/secret.txt'), pair.secret);
+  ({ app, p } = await start('d')); await btn(p, 'Ouvrir').waitFor(); const gone = new Promise((r) => app.on('close', () => r(true))); await btn(p, 'Ouvrir').click(); assert.ok(await Promise.race([gone, new Promise((r) => setTimeout(r, 8000, false))])); console.log('ok : le menu se ferme après avoir ouvert une appli');
   server.close(); fs.rmSync(tmp, { recursive: true, force: true });
 })().catch((e) => { console.error('ÉCHEC', e); process.exit(1); });

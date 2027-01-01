@@ -8,6 +8,7 @@ const running = (n) => execFileSync('tasklist', ['/FI', `IMAGENAME eq ${n}`], { 
 const server = http.createServer((q, s) => { const f = path.join(two, path.basename(decodeURIComponent(new URL(q.url, 'http://x').pathname))); if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(s); }).listen(8765, '127.0.0.1');
 const open = async () => { const app = await _electron.launch({ executablePath: exe }), p = await app.firstWindow(); p.on('pageerror', (e) => console.log('ERREUR', e.message)); return { app, p }; };
 const later = (p) => p.locator('#update-dialog >> text=Plus tard').click({ timeout: 30000 });
+setTimeout(() => { console.error('ÉCHEC : test trop long'); process.exit(1); }, 9 * 60000).unref();
 (async () => {
   execFileSync(path.join(one, fs.readdirSync(one).find((f) => f.endsWith('.exe'))), ['/S'], { timeout: 120000 });
   for (let i = 0; i < 60 && !installedVersion(dir, 'Fayzen.exe'); i++) await wait(1000);
@@ -21,7 +22,8 @@ const later = (p) => p.locator('#update-dialog >> text=Plus tard').click({ timeo
   assert.equal(running('Platine.exe'), false);
   await button('Ouvrir').click(); for (let i = 0; i < 20 && !running('Platine.exe'); i++) await wait(500); assert.ok(running('Platine.exe')); console.log('ok : Platine ouverte depuis le menu');
   assert.ok(checkKey(pair.cle, code, JSON.parse(fs.readFileSync(path.join(process.env.APPDATA, 'Platine', 'cle.json'), 'utf8')).key)); console.log('ok : clé donnée à Platine');
-  await app.close(); await wait(1500); assert.ok(running('Platine.exe')); console.log('ok : Platine reste ouverte quand le menu se ferme');
+  // On regarde les processus, pas app.close() : Playwright attendrait aussi la fermeture de Platine.
+  for (let i = 0; i < 20 && running('Fayzen.exe'); i++) await wait(500); assert.equal(running('Fayzen.exe'), false); assert.ok(running('Platine.exe')); console.log('ok : le menu se ferme tout seul, Platine reste ouverte');
   execFileSync('taskkill', ['/IM', 'Platine.exe', '/F']); await wait(1500);
   ({ app, p } = await open()); await p.waitForSelector('#update-dialog .big', { timeout: 30000 }); await shot(p, 'mise-a-jour');
   const closed = new Promise((r) => app.on('close', r)); await p.click('#update-dialog .big'); await closed;

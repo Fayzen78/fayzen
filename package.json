@@ -1,7 +1,7 @@
 {
   "name": "fayzen",
   "productName": "Fayzen",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Le menu qui regroupe les applis de Fayzen",
   "author": "Fayzen",
   "main": "main.js",

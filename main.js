@@ -13,6 +13,8 @@ const pkg = require('./package.json');
 const test = app.isPackaged ? {} : process.env;
 if (process.env.FAYZEN_DATA) app.setPath('userData', process.env.FAYZEN_DATA);
 app.setAppUserModelId('fr.fayzen.menu');
+// Chromium garde d'avance un processus vide pour le prochain site visité. Ici, il n'y en a jamais.
+app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess');
 protocol.registerSchemesAsPrivileged([{ scheme: 'fayzen', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 const PUBLIC_KEY = test.PLATINE_CLE || pkg.cle;
@@ -109,10 +111,15 @@ async function installApp(a) {
     set(a, { status: 'error', installed: applis.installedVersion(dirOf(a), a.exe), error: 'L’installation n’a pas abouti. Vérifie ta connexion, puis réessaie.' });
   } finally { fs.rm(file, { force: true }, () => {}); }
 }
+/** L'appli est ouverte : le menu a fini son travail et se ferme, pour ne rien consommer. Sauf s'il télécharge encore. */
+function leave() {
+  if (test.FAYZEN_RESTE) return;
+  setTimeout(() => { if (!['downloading', 'ready'].includes(updater.state().status) && ![...state.values()].some((s) => ['downloading', 'installing'].includes(s.status))) app.quit(); }, 1200);
+}
 async function openApp(a) {
-  if (a.lien) return shell.openExternal(a.lien);
+  if (a.lien) { await shell.openExternal(a.lien); return leave(); }
   shareAccess(a);
-  try { await applis.open(path.join(dirOf(a), a.exe)); set(a, { status: 'idle', error: null }); }
+  try { await applis.open(path.join(dirOf(a), a.exe)); set(a, { status: 'idle', error: null }); leave(); }
   catch (e) { console.error(e.message); set(a, { status: 'error', installed: applis.installedVersion(dirOf(a), a.exe), error: `${a.nom} ne s’ouvre pas. Réinstalle-la, puis réessaie.` }); }
 }
 
