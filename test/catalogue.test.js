@@ -21,7 +21,8 @@ test('latest.yml', () => {
 test('versions', () => { assert.ok(newer('1.10.0', '1.9.9')); assert.ok(!newer('1.6.0', '1.6.0')); assert.ok(!newer('1.6.0', '2.0.0')); });
 test('version installée : lue dans app.asar, sinon null', async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fz-')), src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.js'), 'é'.repeat(999)); fs.writeFileSync(path.join(src, 'package.json'), '{"version":"3.2.1"}');
-  const asar = await import('@electron/asar'); await asar.createPackage(src, path.join(d, 'resources', 'app.asar'));
+  // Des « / » même sous Windows : l'outil prend les « \\ » pour des échappements et ne trouverait aucun fichier.
+  const asar = await import('@electron/asar'); await asar.createPackage(src.replaceAll('\\', '/'), path.join(d, 'resources', 'app.asar'));
   assert.equal(installedVersion(d, 'X.exe'), null); fs.writeFileSync(path.join(d, 'X.exe'), ''); assert.equal(installedVersion(d, 'X.exe'), '3.2.1');
   fs.writeFileSync(path.join(d, 'resources', 'app.asar'), 'abîmé'); assert.equal(installedVersion(d, 'X.exe'), null); fs.rmSync(d, { recursive: true });
 });
