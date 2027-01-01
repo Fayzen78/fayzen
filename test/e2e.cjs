@@ -31,6 +31,9 @@ const opened = path.join(tmp, 'ouverte');
   await size(app, p, 480, 640); await shot(p, 'f-cle-petite'); await size(app, p, 1080, 680);
   await p.fill('#gate-key', makeKey(pair.secret, code)); await p.click('.big'); await btn(p, 'Installer').waitFor(); assert.equal(await p.locator('#keys').isVisible(), false); console.log('ok : clé demandée, vérifiée');
   await p.waitForFunction(() => /1\.0\.0/.test(document.getElementById('note').textContent)); await p.waitForTimeout(400); await shot(p, 'f-installer');
+  // Boutons de fenêtre : clairs sur le disque sombre. (Capturé depuis l'appel réel.)
+  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.setTitleBarOverlay = (o) => { globalThis.overlay = o; }; }); await size(app, p, 1100, 680); await p.waitForTimeout(700);
+  assert.deepEqual(await app.evaluate(() => globalThis.overlay), { color: '#00000000', symbolColor: '#ffffff', height: 48 }); await size(app, p, 1080, 680);
   broken = true; await btn(p, 'Installer').click(); await p.waitForFunction(() => /pas abouti/.test(document.getElementById('note').textContent)); assert.ok(!fs.existsSync(programs)); broken = false; console.log('ok : fichier abîmé refusé');
   await btn(p, 'Installer').click(); await p.waitForSelector('.track.wait'); await shot(p, 'f-installation'); await btn(p, 'Ouvrir').waitFor();
   await btn(p, 'Ouvrir').click(); await p.waitForTimeout(400); assert.equal(fs.readFileSync(opened, 'utf8'), '1.0.0\n');

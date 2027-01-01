@@ -17,7 +17,7 @@ let apps = [], current = null, offline = false, update = { status: 'off' }, vers
 
 function paint(fond, encre) {
   document.documentElement.style.setProperty('--fond', fond); document.documentElement.style.setProperty('--encre', encre);
-  api.setFrame({ color: fond, ink: encre });
+  api.setFrame();
 }
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number), i = x.findIndex((v, n) => v !== y[n]); return i >= 0 && x[i] > y[i]; };
 
@@ -47,7 +47,7 @@ function render() {
   current = a.id;
   if (shown !== a.id) {
     shown = a.id; paint(a.fond, a.encre);
-    $('poster').src = `/image/${a.affiche}`; $('poster').hidden = false;
+    $('poster').src = `/image/${a.affiche}`; $('poster').hidden = false; $('poster').onload = () => api.setFrame();
     $('main').replaceChildren(el('h1', {}, a.nom), el('p', {}, a.texte), el('div', { class: 'do', id: 'do' }), el('p', { class: 'note', id: 'note', role: 'status' }));
   }
   // On ne remplace les boutons que s'ils changent, pour garder la sélection au clavier.

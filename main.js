@@ -145,10 +145,24 @@ handle('make-key', (text) => {
 });
 ipcMain.on('copy', (_e, text) => clipboard.writeText(String(text).slice(0, 1000)));
 ipcMain.on('install-update', () => updater.install());
-ipcMain.on('frame', (_e, f) => {
-  if (!f || ![f.color, f.ink].every((c) => /^#[0-9a-f]{6}$/i.test(c))) return;
-  try { win.setTitleBarOverlay({ color: f.color, symbolColor: f.ink, height: 48 }); } catch { /* boutons de fenêtre du système */ }
-});
+/** Boutons de fenêtre : fond transparent, et signes clairs ou foncés selon ce qui est affiché derrière. */
+let buttonsTimer, buttons = null;
+function paintButtons() {
+  clearTimeout(buttonsTimer);
+  buttonsTimer = setTimeout(async () => {
+    try {
+      const [w] = win.getContentSize(), px = (await win.webContents.capturePage({ x: w - 138, y: 0, width: 138, height: 48 })).toBitmap();
+      if (!px.length) return;
+      // Le fond du disque et celui de la fenêtre peuvent se croiser ici : on garde la teinte la plus lisible dans le pire cas.
+      const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      let sum = 0, n = 0;
+      for (let i = 0; i < px.length; i += 4 * 37) { sum += Math.log(0.05 + 0.2126 * lin(px[i + 2]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i])); n++; }
+      buttons = Math.exp(sum / n) > 0.229 ? '#000000' : '#ffffff';
+      win.setTitleBarOverlay({ color: '#00000000', symbolColor: buttons, height: 48 });
+    } catch { /* boutons de fenêtre du système, ou fenêtre fermée */ }
+  }, 450);
+}
+ipcMain.on('frame', paintButtons);
 
 async function handleRequest(request) {
   const [, kind, name] = decodeURIComponent(new URL(request.url).pathname).split('/');
@@ -175,12 +189,13 @@ function createWindow() {
   const box = readJson(dataFile('fenetre.json'), {});
   win = new BrowserWindow({
     width: box.width || 1080, height: box.height || 680, minWidth: 480, minHeight: 460, show: false, backgroundColor: '#2447d6', title: 'Fayzen',
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#2447d6', symbolColor: '#ffffff', height: 48 },
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 48 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   if (box.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
-  win.on('close', () => { try { writeJson(dataFile('fenetre.json'), { ...win.getNormalBounds(), maximized: win.isMaximized() }); } catch { /* sans gravité */ } });
+  win.on('resize', paintButtons);
+  win.on('close', () => { clearTimeout(buttonsTimer); try { writeJson(dataFile('fenetre.json'), { ...win.getNormalBounds(), maximized: win.isMaximized() }); } catch { /* sans gravité */ } });
   // De retour sur le menu : une appli a pu être installée, mise à jour ou retirée entre-temps.
   win.on('focus', () => {
     if (!unlocked || [...state.values()].some((s) => ['downloading', 'installing'].includes(s.status))) return;
